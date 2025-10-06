@@ -1,0 +1,70 @@
+import json
+import boto3
+from datetime import datetime
+
+# Initialize clients
+dynamodb = boto3.resource('dynamodb')
+ses = boto3.client('ses', region_name='ap-southeast-2')
+
+# DynamoDB table name
+table = dynamodb.Table('CoffeeOrders')
+
+# Verified sender email in SES
+SENDER_EMAIL = "sivabhargav7256@gmail.com"
+
+def lambda_handler(event, context):
+    for record in event['Records']:
+        # Message from SQS
+        body = json.loads(record['body'])
+
+        customer_name = body.get('customerName')
+        email = body.get('email')
+        coffee_type = body.get('coffeeType')
+        quantity = body.get('quantity')
+
+        # Generate order ID and timestamp
+        order_id = f"order-{int(datetime.now().timestamp())}"
+        order_time = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')
+
+        # Save to DynamoDB
+        table.put_item(
+            Item={
+                'OrderId': order_id,
+                'CustomerName': customer_name,
+                'Email': email,
+                'CoffeeType': coffee_type,
+                'Quantity': quantity,
+                'OrderTime': order_time
+            }
+        )
+
+        # Send confirmation email
+        subject = f"Order Confirmation - {order_id}"
+        body_text = (
+            f"Hi {customer_name},\n\n"
+            f"Thank you for your order!\n\n"
+            f"Here are your order details:\n"
+            f"Coffee Type: {coffee_type}\n"
+            f"Quantity: {quantity}\n"
+            f"Order ID: {order_id}\n"
+            f"Order Time: {order_time}\n\n"
+            f"We’ll start preparing your coffee soon ☕.\n\n"
+            f"Best regards,\nCoffee Shop Team"
+        )
+
+        # Send email via SES
+        ses.send_email(
+            Source=SENDER_EMAIL,
+            Destination={'ToAddresses': [email]},
+            Message={
+                'Subject': {'Data': subject},
+                'Body': {'Text': {'Data': body_text}}
+            }
+        )
+
+        print(f"✅ Order processed and email sent to {email}")
+
+    return {
+        'statusCode': 200,
+        'body': json.dumps('Order processed successfully!')
+    }
