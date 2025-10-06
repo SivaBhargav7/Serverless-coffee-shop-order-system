@@ -1,7 +1,8 @@
 ☕ Coffee Ordering System – AWS Serverless Application
 📖 Overview
 
-![Uploading Screenshot (261).png…]()
+<img width="1920" height="1080" alt="Screenshot (261)" src="https://github.com/user-attachments/assets/dfaa229d-1d42-487f-a560-6c979a12ca5e" />
+
 
 
 The Coffee Ordering System is a fully serverless application built using AWS Cloud Services.
